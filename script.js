@@ -139,6 +139,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
   /* ────────────────────────────────────────
+     HERO VIDEO — ensure smooth autoplay
+  ──────────────────────────────────────── */
+  const heroVideo = document.getElementById('heroVideo');
+  if (heroVideo) {
+    heroVideo.muted = true;
+    heroVideo.play().catch(() => {});
+  }
+
+  /* ────────────────────────────────────────
      HERO CANVAS — particle constellation network
   ──────────────────────────────────────── */
   const heroCanvas = document.getElementById('heroCanvas');
