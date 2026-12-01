@@ -138,7 +138,163 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-mobile-nav]').forEach(l => l.addEventListener('click', closeMenu));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
+  /* ────────────────────────────────────────
+     HERO CANVAS — particle constellation network
+  ──────────────────────────────────────── */
+  const heroCanvas = document.getElementById('heroCanvas');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  if (heroCanvas && !prefersReduced) {
+    const ctx = heroCanvas.getContext('2d');
+    const heroSection = heroCanvas.closest('.hero');
+    let width = 0, height = 0, dpr = 1;
+    let particles = [];
+    let animId = null;
+    let isHeroVisible = true;
+    const pointer = { x: -9999, y: -9999, active: false };
+
+    const getCount = () => (window.innerWidth < 768 ? 34 : 62);
+    const MAX_DIST = 135;
+
+    class Particle {
+      constructor(initial) {
+        this.reset(initial);
+      }
+      reset(initial = false) {
+        this.x  = Math.random() * width;
+        this.y  = initial ? Math.random() * height : height + 8;
+        this.r  = Math.random() * 1.5 + 0.6;
+        this.vx = (Math.random() - 0.5) * 0.36;
+        this.vy = -(Math.random() * 0.34 + 0.12);
+        this.phase = Math.random() * Math.PI * 2;
+        this.alpha = 0.25;
+        this.color = Math.random() > 0.35 ? '#93C5FD' : '#22D3EE';
+      }
+      step() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.phase += 0.016;
+        this.alpha = 0.18 + (Math.sin(this.phase) * 0.5 + 0.5) * 0.32;
+
+        if (this.x < -10) this.x = width + 10;
+        if (this.x > width + 10) this.x = -10;
+        if (this.y < -10) this.reset(false);
+      }
+      draw() {
+        ctx.globalAlpha = this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+
+    const resizeCanvas = () => {
+      const parent = heroCanvas.parentElement;
+      if (!parent) return;
+      width  = parent.offsetWidth  || window.innerWidth;
+      height = parent.offsetHeight || window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      heroCanvas.width  = Math.floor(width * dpr);
+      heroCanvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetCount = getCount();
+      if (particles.length === 0) {
+        for (let i = 0; i < targetCount; i++) particles.push(new Particle(true));
+      } else if (particles.length < targetCount) {
+        while (particles.length < targetCount) particles.push(new Particle(true));
+      } else if (particles.length > targetCount) {
+        particles.length = targetCount;
+      }
+    };
+
+    resizeCanvas();
+    if ('ResizeObserver' in window && heroCanvas.parentElement) {
+      new ResizeObserver(resizeCanvas).observe(heroCanvas.parentElement);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    if (heroSection && window.matchMedia('(pointer: fine)').matches) {
+      heroSection.addEventListener('mousemove', e => {
+        const rect = heroCanvas.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+        pointer.active = true;
+      }, { passive: true });
+      heroSection.addEventListener('mouseleave', () => {
+        pointer.active = false;
+      }, { passive: true });
+    }
+
+    const drawConnections = () => {
+      ctx.lineWidth = 0.7;
+      for (let i = 0; i < particles.length; i++) {
+        const p1 = particles[i];
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dx = p1.x - p2.x;
+          const dy = p1.y - p2.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < MAX_DIST) {
+            ctx.globalAlpha = (1 - dist / MAX_DIST) * 0.14;
+            ctx.strokeStyle = '#60A5FA';
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+        if (pointer.active) {
+          const dx = p1.x - pointer.x;
+          const dy = p1.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 160) {
+            ctx.globalAlpha = (1 - dist / 160) * 0.24;
+            ctx.strokeStyle = '#38BDF8';
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.stroke();
+          }
+        }
+      }
+    };
+
+    const renderFrame = () => {
+      if (document.hidden || !isHeroVisible) {
+        animId = null;
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+      drawConnections();
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].step();
+        particles[i].draw();
+      }
+      animId = requestAnimationFrame(renderFrame);
+    };
+
+    const startLoop = () => {
+      if (!animId && !document.hidden && isHeroVisible) {
+        animId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    if ('IntersectionObserver' in window && heroSection) {
+      new IntersectionObserver(entries => {
+        isHeroVisible = entries[0].isIntersecting;
+        if (isHeroVisible) startLoop();
+      }, { threshold: 0.01 }).observe(heroSection);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) startLoop();
+    });
+
+    startLoop();
+  }
 
   /* ────────────────────────────────────────
      SCROLL REVEAL — IntersectionObserver
