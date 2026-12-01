@@ -139,12 +139,31 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
   /* ────────────────────────────────────────
-     HERO VIDEO — ensure smooth autoplay
+     HERO VIDEO — mobile & desktop autoplay reliability
   ──────────────────────────────────────── */
   const heroVideo = document.getElementById('heroVideo');
   if (heroVideo) {
     heroVideo.muted = true;
-    heroVideo.play().catch(() => {});
+    heroVideo.defaultMuted = true;
+    heroVideo.playsInline = true;
+    heroVideo.setAttribute('muted', '');
+    heroVideo.setAttribute('playsinline', '');
+    heroVideo.setAttribute('webkit-playsinline', '');
+
+    const playHeroVideo = () => {
+      if (!heroVideo.paused) return;
+      const p = heroVideo.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
+
+    playHeroVideo();
+    heroVideo.addEventListener('loadedmetadata', playHeroVideo, { once: true });
+    heroVideo.addEventListener('canplay', playHeroVideo, { once: true });
+    document.addEventListener('touchstart', playHeroVideo, { once: true, passive: true });
+    document.addEventListener('pointerdown', playHeroVideo, { once: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) playHeroVideo();
+    });
   }
 
   /* ────────────────────────────────────────
@@ -162,8 +181,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let isHeroVisible = true;
     const pointer = { x: -9999, y: -9999, active: false };
 
-    const getCount = () => (window.innerWidth < 768 ? 34 : 62);
-    const MAX_DIST = 135;
+    const getCount = () => (window.innerWidth < 768 ? 38 : 62);
+    const getMaxDist = () => (window.innerWidth < 768 ? 115 : 135);
 
     class Particle {
       constructor(initial) {
@@ -172,18 +191,18 @@ document.addEventListener('DOMContentLoaded', () => {
       reset(initial = false) {
         this.x  = Math.random() * width;
         this.y  = initial ? Math.random() * height : height + 8;
-        this.r  = Math.random() * 1.5 + 0.6;
+        this.r  = window.innerWidth < 768 ? (Math.random() * 1.6 + 0.85) : (Math.random() * 1.5 + 0.6);
         this.vx = (Math.random() - 0.5) * 0.36;
         this.vy = -(Math.random() * 0.34 + 0.12);
         this.phase = Math.random() * Math.PI * 2;
-        this.alpha = 0.25;
+        this.alpha = 0.3;
         this.color = Math.random() > 0.35 ? '#93C5FD' : '#22D3EE';
       }
       step() {
         this.x += this.vx;
         this.y += this.vy;
         this.phase += 0.016;
-        this.alpha = 0.18 + (Math.sin(this.phase) * 0.5 + 0.5) * 0.32;
+        this.alpha = 0.24 + (Math.sin(this.phase) * 0.5 + 0.5) * 0.38;
 
         if (this.x < -10) this.x = width + 10;
         if (this.x > width + 10) this.x = -10;
@@ -238,6 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const drawConnections = () => {
+      const maxDist = getMaxDist();
       ctx.lineWidth = 0.7;
       for (let i = 0; i < particles.length; i++) {
         const p1 = particles[i];
@@ -246,8 +266,8 @@ document.addEventListener('DOMContentLoaded', () => {
           const dx = p1.x - p2.x;
           const dy = p1.y - p2.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < MAX_DIST) {
-            ctx.globalAlpha = (1 - dist / MAX_DIST) * 0.14;
+          if (dist < maxDist) {
+            ctx.globalAlpha = (1 - dist / maxDist) * 0.16;
             ctx.strokeStyle = '#60A5FA';
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);

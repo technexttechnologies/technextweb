@@ -271,7 +271,7 @@
   <!-- ═══ Fonts ═══ -->
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261201c" />
 </head>
 <body>
 
@@ -345,16 +345,17 @@
   ═══════════════════════════════════ -->
   <section class="hero" id="home" aria-label="Hero banner — TECHNEXT TECHNOLOGIES">
     <div class="hero-bg" aria-hidden="true">
-      <video class="hero-video" id="heroVideo" aria-label="Abstract digital background video for TECHNEXT TECHNOLOGIES - IT Company Kerala" title="Premium Website Development and SEO Services Background Video" autoplay loop muted playsinline preload="auto">
+      <video class="hero-video" id="heroVideo" aria-label="Abstract digital background video for TECHNEXT TECHNOLOGIES - IT Company Kerala" title="Premium Website Development and SEO Services Background Video" autoplay loop muted playsinline webkit-playsinline preload="metadata">
         <source src="assets/hero-bg.mp4" type="video/mp4">
       </video>
-      <canvas class="hero-canvas" id="heroCanvas"></canvas>
+      <div class="hero-video-tint"></div>
       <div class="hero-mesh"></div>
       <div class="hero-orb o1"></div>
       <div class="hero-orb o2"></div>
       <div class="hero-orb o3"></div>
       <div class="hero-spotlight"></div>
       <div class="hero-grid"></div>
+      <canvas class="hero-canvas" id="heroCanvas"></canvas>
       <div class="hero-grain"></div>
     </div>
 
@@ -993,6 +994,6 @@
 
 
 
-  <script src="script.js"></script>
+  <script src="script.js?v=20261201c"></script>
 </body>
 </html>
